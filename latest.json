@@ -1,1 +1,1 @@
-{"tag_name":"v1.6.1","body":"- O app consulta o GitHub toda vez que abre ou volta, e de 5 em 5 minutos\n- O aviso de versão nova aparece a cada abertura, mesmo que o GitHub limite as consultas\n"}
+{"tag_name":"v1.6.2","body":"- Janela do Windows sem a barra branca no topo\n"}
