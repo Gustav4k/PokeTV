@@ -1,1 +1,1 @@
-{"tag_name":"v1.6.2","body":"- Janela do Windows sem a barra branca no topo\n"}
+{"tag_name":"v1.6.3","body":"- Corrige a sincronização que parava com erro 403: o GitHub deixa só 100 gravações por hora, então o app agora grava a cada 2 minutos (e ao pausar ou sair)\n- Quando o GitHub pede uma pausa, o app avisa quanto falta em vez de dizer que a chave está errada\n"}
