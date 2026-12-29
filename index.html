@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube.com; connect-src https://api.github.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'">
+<title>PokeTV</title>
+<style>
+  :root { color-scheme: dark; --fundo: #10121a; --card: #1b1e2b; --linha: #2c3042; --texto: #f2f3f8; --fraco: #a5a9bd; --vermelho: #c92f0b; --amarelo: #ffcb05;
+    --topo: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --base: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; padding-bottom: var(--base); }
+  a { color: inherit; text-decoration: none; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--fundo); border-bottom: 3px solid var(--vermelho); padding: calc(10px + var(--topo)) 16px 10px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: .5px; } h1 b { color: var(--amarelo); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* no Windows o topo faz o papel da barra de título: arrasta a janela e deixa lugar para os botões dela
+     (no Android as variáveis titlebar-area não existem, e a conta dá os 16px de sempre) */
+  header { -webkit-app-region: drag; padding-right: calc(16px + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
+  nav, input { -webkit-app-region: no-drag; }
+  nav a { padding: 7px 13px; border-radius: 20px; color: var(--fraco); font-weight: 600; }
+  nav a[aria-current] { background: var(--vermelho); color: #fff; }
+  input { margin-left: auto; flex: 1 1 180px; max-width: 340px; background: var(--card); border: 1px solid var(--linha); border-radius: 20px; color: inherit; padding: 8px 14px; font: inherit; }
+  :focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 32px; }
+  h2 { font-size: 17px; margin: 22px 0 10px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+  .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
+  a.card:hover { border-color: var(--amarelo); }
+  .capa { aspect-ratio: 16/9; width: 100%; object-fit: cover; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #fff8; background: linear-gradient(135deg, #34395a, #1f2233); }
+  .info { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .info strong { font-size: 14px; }
+  .sub { color: var(--fraco); font-size: 12.5px; }
+  .selo { margin-top: auto; align-self: flex-start; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--linha); }
+  .selo.app { background: #1f7a3d; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
+  .btn { display: inline-block; border: 0; border-radius: 8px; padding: 8px 13px; background: var(--linha); color: var(--texto); font: 600 13px system-ui, sans-serif; cursor: pointer; }
+  .btn:hover { background: var(--vermelho); }
+  .btn[hidden] { display: none; }
+  .nota { color: var(--fraco); border-left: 3px solid var(--amarelo); padding-left: 10px; margin: 10px 0; }
+  .voltar { display: inline-block; padding: 8px 0; color: var(--fraco); }
+  #tela { aspect-ratio: 16/9; width: 100%; max-height: 62vh; background: #000; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: var(--fraco); text-align: center; }
+  #tela iframe { width: 100%; height: 100%; border: 0; }
+  .eps { list-style: none; padding: 0; margin: 10px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
+  .eps button { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; background: var(--card); border: 1px solid var(--linha); border-radius: 10px; color: inherit; font: inherit; padding: 6px; cursor: pointer; }
+  .eps button[aria-current] { border-color: var(--amarelo); background: #2b2818; }
+  .eps li { display: flex; gap: 6px; }
+  .eps button.ver { width: 46px; flex: none; justify-content: center; font-size: 19px; font-weight: 800; color: var(--fraco); }
+  .eps button.ver[aria-pressed="true"] { background: #1f7a3d; border-color: #1f7a3d; color: #fff; }
+  .eps img { width: 96px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; flex: none; }
+  @media (max-width: 600px) { input { max-width: none; } }
+  @media (max-height: 500px) { header { position: static; } }
+  .continuar { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px; background: var(--card); border: 1px solid var(--amarelo); border-radius: 12px; }
+  .continuar img { width: 128px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; flex: none; }
+  .marca { color: var(--amarelo); }
+  #chave { margin: 0; display: block; width: 100%; max-width: 460px; }
+  ol li { margin-bottom: 8px; }
+  footer { color: var(--fraco); font-size: 12px; text-align: center; padding: 16px; }
+  footer a { text-decoration: underline; }
+  footer textarea { display: block; width: 100%; max-width: 620px; margin: 8px auto; background: var(--card); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 8px; font: 12px monospace; }
+  main:focus { outline: none; }
+  .btn[aria-pressed="true"] { background: var(--vermelho); color: #fff; }
+  #atualizar { border: 0; border-radius: 20px; padding: 7px 13px; background: var(--amarelo); color: #1b1e2b; font: 700 14px system-ui, sans-serif; cursor: pointer; animation: surge .35s ease both; }
+  #atualizar[hidden] { display: none; }
+  dialog { width: min(440px, calc(100% - 32px)); max-height: 85vh; padding: 18px 20px; background: var(--card); color: var(--texto); border: 1px solid var(--linha); border-top: 3px solid var(--amarelo); border-radius: 14px; }
+  dialog h2 { margin: 0; } dialog h3 { margin: 14px 0 6px; font-size: 14px; }
+  #aviso-notas { margin: 0; padding-left: 20px; max-height: 32vh; overflow: auto; }
+  .btn.principal { background: var(--vermelho); color: #fff; }
+
+  /* ---------- animações ---------- */
+  body { animation: aparece .35s ease both; }
+  @keyframes aparece { from { opacity: 0; } }
+  @keyframes surge { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes some { to { opacity: 0; transform: translateY(-6px); } }
+  /* troca de aba: o conteúdo sai e entra, e a marca vermelha desliza até a aba escolhida */
+  header { view-transition-name: topo; }
+  main { view-transition-name: conteudo; }
+  nav a[aria-current] { view-transition-name: aba; }
+  ::view-transition-group(topo) { z-index: 1; }
+  ::view-transition-group(aba) { z-index: 2; }
+  ::view-transition-old(conteudo) { animation: some .13s ease both; }
+  ::view-transition-new(conteudo) { animation: surge .24s .08s ease both; }
+  #tela iframe { animation: surge .4s ease both; }
+  .card, .continuar, .btn, nav a, .eps button, input { transition: transform .18s ease, border-color .18s ease, background-color .18s ease, color .18s ease; }
+  a.card:hover, .continuar:hover { transform: translateY(-3px); }
+  .btn:active, .eps button:active, nav a:active, #atualizar:active, a.card:active { transform: scale(.96); }
+  /* o aviso abre e fecha deslizando */
+  dialog, dialog::backdrop { transition: opacity .22s ease, transform .22s ease, overlay .22s allow-discrete, display .22s allow-discrete; }
+  dialog, dialog::backdrop { opacity: 0; }
+  dialog { transform: translateY(18px) scale(.95); }
+  dialog::backdrop { background: #000a; }
+  dialog[open], dialog[open]::backdrop { opacity: 1; }
+  dialog[open] { transform: none; }
+  @starting-style {
+    dialog[open], dialog[open]::backdrop { opacity: 0; }
+    dialog[open] { transform: translateY(18px) scale(.95); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after, ::backdrop, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Poke<b>TV</b></h1>
+  <nav aria-label="Seções"><a href="#series">Séries</a><a href="#filmes">Filmes</a><a href="#especiais">Especiais</a><a href="#sync">Sincronizar</a><a href="https://www.youtube.com/purchases" target="_blank" rel="noopener" title="Seus aluguéis e compras, no YouTube">Meus filmes ↗</a><button id="atualizar" type="button" hidden>⬇ Atualizar</button></nav>
+  <input id="busca" type="search" placeholder="Buscar temporada, episódio, filme…" aria-label="Buscar">
+</header>
+<main id="conteudo" tabindex="-1"></main>
+<footer></footer>
+<dialog id="aviso" aria-labelledby="aviso-titulo">
+  <h2 id="aviso-titulo">Versão nova do PokeTV</h2>
+  <p class="sub" id="aviso-versao"></p>
+  <h3>O que há de novo</h3>
+  <ul id="aviso-notas"></ul>
+  <p class="nota" id="aviso-estado" role="status" hidden></p>
+  <div class="botoes"><a class="btn principal" id="instalar" href="poketv:instalar" target="_blank">Instalar agora</a><button class="btn" id="depois" type="button">Deixar para depois</button></div>
+</dialog>
+<script src="catalogo.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const capa = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+const LISTAS = { s: CATALOGO.series, e: CATALOGO.especiais };
+
+// onde a pessoa parou: v[chave] = [segundo, duração, título, quando]; a chave é o id do YouTube ou o endereço na Pluto
+const GUARDADO = 'poketv-parou';
+const P = { v: {}, ...JSON.parse(localStorage.getItem(GUARDADO) || '{}') };
+for (const [k, s] of Object.entries(P.v)) s[3] ??= k === P.ultimo ? 2 : 1; // dados da versão 1.3, sem data
+delete P.ultimo;
+const salvar = () => localStorage.setItem(GUARDADO, JSON.stringify(P));
+const ONDE = {}; // id do vídeo → [aba, bloco, episódio]
+for (const [aba, lista] of Object.entries(LISTAS)) lista.forEach((t, i) => t.videos?.forEach(([id], n) => { ONDE[id] = [aba, i, n]; }));
+const terminou = s => s[1] > 0 && s[0] > s[1] * 0.92; // o resto são os créditos
+const relogio = s => `${s >= 3600 ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+const marca = id => { const s = P.v[id]; return !s?.[0] ? '' : terminou(s) ? '✓ visto' : 'parou em ' + relogio(s[0]); };
+const jaViu = id => !!P.v[id] && terminou(P.v[id]);
+
+function atualizar() {
+  const c = $('#continuar');
+  if (c) c.innerHTML = continuar();
+  document.querySelectorAll('[data-id]').forEach(b => { b.querySelector('.marca').textContent = marca(b.dataset.id); });
+  document.querySelectorAll('[data-visto]').forEach(b => b.setAttribute('aria-pressed', jaViu(b.dataset.visto)));
+}
+// marca ou desmarca à mão. Desmarcar grava zero (apagar voltaria na sincronização); o 5º valor é quando
+// o episódio tocou de verdade, para marcar episódios antigos não mudar o "Continuar assistindo"
+function marcar(id) {
+  const s = P.v[id], d = jaViu(id) ? 0 : s?.[1] || 1;
+  P.v[id] = [d, d, null, Date.now(), s ? s[4] ?? s[3] : 0];
+  salvar();
+  agendar();
+  atualizar();
+}
+function anota(chave, t, d, titulo = null) {
+  const antes = P.v[chave];
+  // abrir e sair logo não apaga o que estava guardado; vídeo parado não pode "ganhar" do outro aparelho
+  if (!(t >= 10) || (antes && antes[0] === t && antes[1] === d)) return;
+  P.v[chave] = [t, d, titulo, Date.now()];
+  salvar();
+  agendar();
+}
+// chamada pelo main.js (Windows) e pelo MainActivity.java (Android) com o que está tocando na Pluto
+function doPluto(url, titulo, t, d) {
+  if (!url.startsWith('https://pluto.tv/')) return;
+  anota(url, t, d, titulo);
+  atualizar();
+}
+
+// ---------- relatório de problema: fica no aparelho; só sai se a pessoa copiar e colar em algum lugar ----------
+const REGISTRO = 'poketv-registro';
+const semChave = t => String(t).replace(/\b(?:gh[a-z]_|github_pat_)\w+/g, '***');
+function registrar(onde, texto) {
+  const r = JSON.parse(localStorage.getItem(REGISTRO) || '[]'), linha = `${onde}: ${semChave(texto)}`;
+  if (r.at(-1)?.endsWith(linha)) return; // o mesmo erro a cada tentativa não apaga os outros
+  r.push(`${new Date(Date.now()).toISOString()} ${linha}`);
+  localStorage.setItem(REGISTRO, JSON.stringify(r.slice(-30)));
+}
+const relatorio = () => [`PokeTV ${VERSAO}`, `Aparelho: ${navigator.userAgent}`, `Sincronização: ${nuvem ? 'ligada' : 'desligada'} ${semChave(situacao)}`, 'Últimos erros:', ...JSON.parse(localStorage.getItem(REGISTRO) || '[]')].join('\n');
+addEventListener('error', e => registrar('erro', e.message));
+addEventListener('unhandledrejection', e => registrar('erro', e.reason?.message || e.reason));
+
+// ---------- PC e celular juntos: um gist na conta do GitHub da pessoa ----------
+const ARQUIVO = 'poketv-progresso.json', CONTA = 'poketv-github';
+// o cofre do sistema cifra a chave: DPAPI no Windows (preload.js), Android Keystore no celular (CofrePlugin.java)
+const plugin = window.Capacitor?.Plugins?.Cofre;
+const COFRE = window.cofre || (plugin && { cifrar: async t => (await plugin.cifrar({ texto: t })).valor, decifrar: async t => (await plugin.decifrar({ texto: t })).valor });
+let nuvem = null; // { token, gist, login }
+let situacao = '', ultimaSync = 0, agendado = 0, fila = Promise.resolve();
+// até quando o GitHub pediu para não ler e para não gravar, e quantas recusas seguidas sem prazo
+let pausaLer = 0, pausaGravar = 0, recusas = 0;
+
+// no disco a chave só vai cifrada; sem cofre ela fica só na memória
+async function guardarConta() {
+  const { token, ...resto } = nuvem;
+  const chave = (await COFRE?.cifrar(token).catch(() => '')) || '';
+  localStorage.setItem(CONTA, JSON.stringify({ ...resto, chave }));
+}
+async function abrirConta() {
+  const g = JSON.parse(localStorage.getItem(CONTA) || 'null');
+  if (!g) return;
+  const token = g.token || (g.chave && await COFRE?.decifrar(g.chave));
+  if (!token) throw new Error('chave ilegível');
+  nuvem = { token, gist: g.gist, login: g.login };
+  if (g.token && COFRE) await guardarConta(); // até a 1.6.3 ficava em texto puro
+}
+const contaAberta = abrirConta().catch(e => {
+  situacao = 'Não consegui abrir a chave guardada neste aparelho: cole a chave de novo.';
+  registrar('cofre', e.message);
+});
+
+// quanto esperar (ms) se a resposta é de limite de uso; 0 se é outra recusa
+function pausaPedida(status, cab, mensagem) {
+  const depois = Number(cab.get('retry-after'));
+  if (depois > 0) return depois * 1000;
+  if (cab.get('x-ratelimit-remaining') === '0') return Math.max(60000, cab.get('x-ratelimit-reset') * 1000 - Date.now());
+  // limite sem prazo: espera 1 min e dobra a cada recusa, até 1 h
+  if (status === 429 || /rate limit/i.test(mensagem)) return Math.min(60000 * 2 ** recusas++, 3600000);
+  return 0;
+}
+const emPausa = ate => new Error(`o GitHub pediu uma pausa. Tento de novo sozinho em cerca de ${Math.max(1, Math.ceil((ate - Date.now()) / 60000))} min; o que você assistiu fica salvo aqui.`);
+
+async function github(caminho, opcoes = {}) {
+  const grava = !!opcoes.method, ate = grava ? pausaGravar : pausaLer;
+  if (Date.now() < ate) throw emPausa(ate); // durante a pausa nem pergunta
+  const r = await fetch('https://api.github.com' + caminho, { cache: 'no-store', ...opcoes, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + nuvem.token } });
+  if (r.ok) { recusas = 0; return r.json(); }
+  if (r.status === 403 || r.status === 429) {
+    const espera = pausaPedida(r.status, r.headers, (await r.json().catch(() => null))?.message || '');
+    if (espera) {
+      const fim = Date.now() + espera;
+      pausaGravar = fim;
+      if (!grava) pausaLer = fim; // limite de gravação não impede de receber o outro aparelho
+      setTimeout(sincronizar, espera + 1000);
+      throw emPausa(fim);
+    }
+  }
+  throw new Error(r.status === 401 ? 'o GitHub recusou a chave (errada ou vencida).' : r.status === 403 || r.status === 404 ? `sem permissão ou gist apagado (${r.status}). A chave precisa da permissão "gist"; desconecte e conecte de novo.` : `o GitHub respondeu ${r.status}.`);
+}
+const motivo = e => e.name === 'TypeError' ? 'sem internet.' : e.message;
+const corpo = extra => JSON.stringify({ ...extra, files: { [ARQUIVO]: { content: JSON.stringify({ v: P.v }) } } });
+
+async function conectar(token) {
+  nuvem = { token };
+  try {
+    const achados = [];
+    for (let pagina = 1, lote = []; pagina === 1 || lote.length === 100; pagina++) {
+      lote = await github(`/gists?per_page=100&page=${pagina}`);
+      achados.push(...lote.filter(g => g.files[ARQUIVO]));
+    }
+    achados.sort((a, b) => a.created_at.localeCompare(b.created_at)); // os dois aparelhos escolhem o mesmo
+    const g = achados[0] || await github('/gists', { method: 'POST', body: corpo({ description: 'PokeTV: onde parei', public: false }) });
+    nuvem = { token, gist: g.id, login: g.owner?.login };
+    await guardarConta();
+  } catch (e) { nuvem = null; throw e; }
+}
+
+// busca o que o outro aparelho gravou, junta (o mais recente de cada episódio vence) e envia o que é novo aqui
+async function umaSync() {
+  await contaAberta;
+  if (!nuvem) return;
+  ultimaSync = Date.now();
+  try {
+    const g = await github('/gists/' + nuvem.gist);
+    const remoto = JSON.parse(g.files[ARQUIVO]?.content || '{}').v || {};
+    let chegou = false;
+    for (const [k, r] of Object.entries(remoto)) {
+      if (![r?.[0], r?.[1], r?.[3]].every(Number.isFinite) || (P.v[k] && P.v[k][3] >= r[3])) continue;
+      P.v[k] = r;
+      chegou = true;
+    }
+    if (chegou) { salvar(); atualizar(); }
+    if (Object.entries(P.v).some(([k, s]) => !(remoto[k]?.[3] >= s[3]))) await github('/gists/' + nuvem.gist, { method: 'PATCH', body: corpo() });
+    situacao = 'Sincronizado às ' + new Date().toLocaleTimeString('pt-BR');
+  } catch (e) { situacao = 'Não sincronizou: ' + motivo(e); registrar('sincronizar', motivo(e)); }
+  if ($('#estado')) $('#estado').textContent = situacao;
+}
+function sincronizar() { return fila = fila.then(umaSync); }
+// enquanto o vídeo anda, grava no máximo a cada 2 min: o GitHub deixa só 100 gravações por hora em cada gist, PC e celular dividem
+function agendar() {
+  if (!agendado) agendado = setTimeout(() => { agendado = 0; sincronizar(); }, Math.max(0, 120000 - (Date.now() - ultimaSync)));
+}
+
+function telaSync() {
+  return `<h2>Sincronizar PC e celular</h2>` + (nuvem ? `<p>Ligado à conta <strong>${esc(nuvem.login || 'do GitHub')}</strong>. Faça o mesmo no outro aparelho.</p>
+    <p class="nota" id="estado" role="status">${esc(situacao)}</p>
+    <div class="botoes"><button class="btn" data-sync="agora">Sincronizar agora</button><button class="btn" data-sync="sair">Desconectar este aparelho</button></div>` : `
+    <p>O "parei aqui" fica guardado num gist (não listado) da sua conta do GitHub. A chave é guardada cifrada pelo sistema do aparelho. Faça isto no PC e no celular:</p>
+    <ol><li>Abra a <a class="btn" href="https://github.com/settings/tokens/new?scopes=gist&description=PokeTV" target="_blank" rel="noopener">página de nova chave do GitHub ↗</a></li>
+    <li>Deixe marcada <strong>só</strong> a opção <strong>gist</strong>, escolha a validade e toque em <strong>Generate token</strong>.</li>
+    <li>Copie a chave (começa com ghp_) e cole aqui.</li></ol>
+    <input id="chave" type="password" autocomplete="off" placeholder="Cole a chave aqui" aria-label="Chave do GitHub">
+    <div class="botoes"><button class="btn" data-sync="entrar">Conectar</button></div>
+    <p class="nota" id="estado" role="status">${esc(situacao)}</p>`);
+}
+async function botaoSync(qual) {
+  if (qual === 'agora') return sincronizar();
+  if (qual === 'sair') {
+    await fila; // uma sincronização no meio do caminho termina antes
+    nuvem = null; situacao = ''; pausaLer = pausaGravar = recusas = 0; localStorage.removeItem(CONTA);
+    return trocar();
+  }
+  const token = $('#chave').value.trim();
+  if (!token) return;
+  $('#estado').textContent = 'Conectando…';
+  try { await conectar(token); } catch (e) { situacao = 'Não conectou: ' + motivo(e); $('#estado').textContent = situacao; return; }
+  await sincronizar();
+  trocar();
+}
+// sair do app envia; voltar a ele busca; a internet voltar também
+addEventListener('online', () => sincronizar());
+addEventListener('visibilitychange', () => { sincronizar(); procurarVersao(); });
+addEventListener('focus', () => { if (Date.now() - ultimaSync > 10000) sincronizar(); procurarVersao(); });
+
+// ---------- Atualização: cada versão nova é publicada no GitHub (Releases) ----------
+const VERSAO = '1.7.0', REPOSITORIO = 'Gustav4k/PokeTV';
+const maisNova = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
+let nova = null, olhouEm = 0, adiada = '';
+// Primeiro a cópia que o publicar.js deixa no repositório, sem limite de consultas. A API (60 por hora
+// por internet, cota que o GHMusic também usa) fica de reserva.
+async function ultimaVersao() {
+  for (const u of [`https://raw.githubusercontent.com/${REPOSITORIO}/main/latest.json`, `https://api.github.com/repos/${REPOSITORIO}/releases/latest`]) {
+    const r = await fetch(u, { cache: 'no-store' }).catch(() => null);
+    if (r?.ok) return r.json();
+  }
+  return null;
+}
+async function procurarVersao() {
+  if (Date.now() - olhouEm < 60000) return; // abrir, voltar e o relógio chamam; uma vez por minuto basta
+  olhouEm = Date.now();
+  try {
+    const lancada = await ultimaVersao();
+    if (!lancada) { olhouEm = 0; return; }
+    const versao = String(lancada.tag_name).replace(/^v/, '');
+    if (!/^\d+(\.\d+)*$/.test(versao) || !maisNova(versao, VERSAO)) return;
+    nova = { versao, notas: String(lancada.body || '') };
+    $('#atualizar').hidden = false; // o botão fica, mesmo depois do "Deixar para depois"
+    // "depois" vale até fechar o app; no meio de um vídeo, só o botão aparece
+    if (adiada !== versao && !$('#tela iframe')) avisar();
+  } catch { olhouEm = 0; } // sem internet: tenta na próxima vez
+}
+function avisar() {
+  if ($('#aviso').open) return;
+  $('#aviso-versao').textContent = `Versão ${nova.versao} (a sua é a ${VERSAO})`;
+  $('#aviso-notas').innerHTML = nova.notas.split('\n').map(l => l.replace(/^[\s#*-]+/, '').replace(/\*\*/g, '').trim()).filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('');
+  $('#aviso-estado').hidden = true;
+  $('#aviso').showModal();
+}
+// fecha o aviso; devolve true se ele estava aberto (o botão voltar do Android usa isto)
+function depois() {
+  if (!$('#aviso').open) return false;
+  $('#aviso').close();
+  return true;
+}
+function dizer(texto) {
+  $('#aviso-estado').textContent = texto;
+  $('#aviso-estado').hidden = false;
+}
+// chamadas pelo main.js e pelo MainActivity.java enquanto baixam
+function progresso(p) { dizer(p < 100 ? `Baixando… ${p}%` : navigator.userAgent.includes('Android') ? 'Pronto. Confirme na tela do Android. Se ele pedir permissão, permita, volte e toque em "Instalar agora" de novo.' : 'Instalando… o app fecha e abre de novo sozinho.'); }
+function falhou() { dizer('Não deu para baixar. Confira a internet e tente de novo.'); }
+$('#instalar').addEventListener('click', () => dizer('Baixando…'));
+$('#depois').addEventListener('click', depois);
+// também vale para a tecla Esc
+$('#aviso').addEventListener('close', () => { adiada = nova.versao; });
+$('#atualizar').addEventListener('click', avisar);
+
+addEventListener('message', ev => {
+  const quadro = $('#tela iframe');
+  if (ev.origin !== 'https://www.youtube.com' || ev.source !== quadro?.contentWindow || !ev.data?.poketv) return;
+  if (ev.data.poketv === 'pausa') return sincronizar(); // pausar envia na hora
+  const [id, t, d] = ev.data.poketv;
+  // shortcut: episódio que só existe na playlist do canal (mais novo que o catálogo) não é guardado
+  if (!ONDE[id]) return;
+  anota(id, t, d);
+  atualizar();
+  const b = $(`[data-id="${id}"]`);
+  if (b) document.querySelectorAll('[data-ep]').forEach(x => x.toggleAttribute('aria-current', x === b));
+});
+
+function continuar() {
+  // o último que tocou de verdade; só marcas à mão, a mais recente
+  const tocadoEm = k => P.v[k][4] ?? P.v[k][3];
+  const k = Object.keys(P.v).filter(k => P.v[k][0] || tocadoEm(k)).sort((a, b) => tocadoEm(b) - tocadoEm(a) || P.v[b][3] - P.v[a][3])[0], s = P.v[k];
+  if (!s) return '';
+  if (k.startsWith('https://pluto.tv/')) return `<a class="continuar" href="${esc(k)}" target="_blank" rel="noopener"><span><strong>▶ Continuar assistindo</strong><br>${esc(s[2])}<br><span class="sub">Pluto TV · parou em ${relogio(s[0])}</span></span></a>`;
+  if (!ONDE[k]) return '';
+  let [aba, i, n] = ONDE[k];
+  const t = LISTAS[aba][i];
+  const adiante = terminou(s) ? t.videos.findIndex(([id], j) => j > n && !jaViu(id)) : -1;
+  const proximo = adiante >= 0;
+  if (proximo) n = adiante;
+  const [id, titulo] = t.videos[n];
+  return `<a class="continuar" href="#${aba}/${i}/${n}"><img alt="" src="${capa(id)}"><span><strong>▶ Continuar assistindo</strong><br>${esc(t.num ? t.num + ' · ' : '')}${esc(t.nome)} · ${n + 1}. ${esc(titulo)}<br><span class="sub">${proximo ? 'próximo episódio' : marca(id)}</span></span></a>`;
+}
+
+function botoes(onde) {
+  return onde.length ? `<div class="botoes">${onde.map(([nome, url]) => `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(nome)} ↗</a>`).join('')}</div>` : '';
+}
+// a Pluto abre dentro do app (ver main.js e MainActivity.java)
+const naPluto = t => !t.videos && t.onde.some(o => o[1].startsWith('https://pluto.tv/'));
+function selo(t) {
+  if (t.videos && !t.amostra) return `<span class="selo app">▶ No app · ${t.videos.length} ${t.videos.length > 1 ? 'vídeos' : 'vídeo'}</span>`;
+  if (naPluto(t)) return '<span class="selo app">▶ No app · pela Pluto TV</span>';
+  const nomes = [...new Set(t.onde.map(o => o[0].split(' (')[0]))];
+  return `<span class="selo">${!nomes.length ? 'Sem streaming oficial' : 'Fora do app: ' + esc(nomes.join(', ')) + (t.amostra ? ' · começo aqui' : '')}</span>`;
+}
+function cartao(tipo, i) {
+  const t = LISTAS[tipo][i];
+  return `<a class="card" href="#${tipo}/${i}">${t.videos ? `<img class="capa" loading="lazy" alt="" src="${capa(t.videos[0][0])}">` : `<span class="capa">${esc(t.num || 'TV')}</span>`}
+    <span class="info"><strong>${t.num ? esc(t.num) + ' · ' : ''}${esc(t.nome)}</strong>${selo(t)}</span></a>`;
+}
+function filme(f) {
+  return `<div class="card"><span class="capa">${esc(f.num)}</span><div class="info"><strong>${esc(f.nome)}</strong><span class="sub">${f.ano}</span>
+    ${botoes(f.onde) || '<span class="selo">Sem streaming oficial no Brasil</span>'}</div></div>`;
+}
+// agrupa por saga, mantendo a ordem
+function porSaga(tipo, indices) {
+  const grupos = Map.groupBy ? Map.groupBy(indices, i => LISTAS[tipo][i].saga) : indices.reduce((m, i) => m.set(LISTAS[tipo][i].saga, [...m.get(LISTAS[tipo][i].saga) || [], i]), new Map());
+  return [...grupos].map(([saga, is]) => `<h2>${esc(saga)}</h2><div class="grade">${is.map(i => cartao(tipo, i)).join('')}</div>`).join('');
+}
+
+// filtro das abas Séries e Especiais (o 3º valor do vídeo marca os sem áudio em português)
+let filtro = '';
+const noApp = t => (t.videos && !t.amostra) || naPluto(t);
+const FILTROS = {
+  '': ['Tudo', () => true],
+  app: ['Toca no app', noApp],
+  pt: ['Em português no app', t => naPluto(t) || t.videos?.some(v => !v[2] && !v[1].includes('(em espanhol)'))],
+  fora: ['Só fora do app', t => !noApp(t)],
+};
+function filtrados(tipo) {
+  const is = LISTAS[tipo].map((_, i) => i).filter(i => FILTROS[filtro][1](LISTAS[tipo][i]));
+  return `<div class="botoes" role="group" aria-label="Filtrar">${Object.entries(FILTROS).map(([k, [nome]]) => `<button class="btn" type="button" data-filtro="${k}" aria-pressed="${k === filtro}">${nome}</button>`).join('')}</div>`
+    + (is.length ? porSaga(tipo, is) : '<p>Nada com esse filtro.</p>');
+}
+
+function detalhe(tipo, i) {
+  const t = LISTAS[tipo][i];
+  return `<a class="voltar" href="#${tipo === 's' ? 'series' : 'especiais'}">← Voltar</a>
+    <h2>${t.num ? esc(t.num) + ' · ' : ''}${esc(t.nome)}</h2>
+    ${t.nota ? `<p class="nota">${esc(t.nota)}</p>` : ''}
+    ${t.videos ? `<div id="tela">Escolha um episódio abaixo.<br>Os próximos tocam em sequência.</div>
+      <div class="botoes">${t.lista ? `<button class="btn" data-lista="${esc(t.lista)}">Tocar playlist do canal</button>` : ''}<a class="btn" id="noyt" hidden target="_blank" rel="noopener">Abrir no YouTube ↗</a></div>` : ''}
+    ${t.onde.length ? `<div class="sub">${t.amostra ? 'Aqui só tocam os primeiros episódios. O resto:' : naPluto(t) ? 'Toca dentro do app, pelo site oficial da Pluto TV (com anúncios). Escolha o episódio lá:' : t.videos ? 'Também disponível em:' : 'Esta não toca dentro do app. Assista em:'}</div>${botoes(t.onde)}` : (t.videos ? '' : '<p>Não há onde assistir oficialmente.</p>')}
+    ${t.videos ? `<ol class="eps">${t.videos.map(([id, titulo, ingles], n) => `<li><button data-ep="${n}" data-id="${id}"><img loading="lazy" alt="" src="${capa(id)}"><span>${n + 1}. ${esc(titulo)}${ingles ? ' <span class="sub">(em inglês)</span>' : ''}<br><span class="sub marca">${marca(id)}</span></span></button><button class="ver" data-visto="${id}" aria-pressed="${jaViu(id)}" aria-label="Visto: ${esc(titulo)}" title="Marcar ou desmarcar como visto">✓</button></li>`).join('')}</ol>` : ''}`;
+}
+
+function tocar(caminho, link) {
+  $('#tela').innerHTML = `<iframe title="Player do YouTube" src="https://www.youtube.com/embed/${caminho}autoplay=1&rel=0&playsinline=1&hl=pt-BR&cc_lang_pref=pt-BR" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('#noyt').href = link; $('#noyt').hidden = false;
+  $('#tela').scrollIntoView({ block: 'center' });
+}
+
+function resultados(q) {
+  const acha = s => norm(s).includes(q);
+  const html = ['s', 'e'].map(tipo => {
+    const blocos = LISTAS[tipo].map((_, i) => i).filter(i => acha(`${LISTAS[tipo][i].num || ''} ${LISTAS[tipo][i].nome} ${LISTAS[tipo][i].saga}`));
+    return blocos.length ? porSaga(tipo, blocos) : '';
+  }).join('');
+  const filmes = CATALOGO.filmes.filter(f => acha(`${f.num} ${f.nome} ${f.ano}`));
+  const eps = ['s', 'e'].flatMap(tipo => LISTAS[tipo].flatMap((t, i) => (t.videos || []).flatMap(([id, titulo], n) => acha(titulo) ? [{ tipo, i, n, id, titulo, t }] : []))).slice(0, 60);
+  return html + (filmes.length ? `<h2>Filmes</h2><div class="grade">${filmes.map(filme).join('')}</div>` : '')
+    + (eps.length ? `<h2>Episódios</h2><ul class="eps">${eps.map(e => `<li><button data-ir="#${e.tipo}/${e.i}/${e.n}"><img loading="lazy" alt="" src="${capa(e.id)}"><span>${esc(e.titulo)}<br><span class="sub">${esc(e.t.nome)} · ${e.n + 1}</span></span></button></li>`).join('')}</ul>` : '')
+    || '<p>Nada encontrado.</p>';
+}
+
+function mostrar() {
+  const [aba, i, n] = location.hash.slice(1).split('/');
+  const q = norm($('#busca').value.trim());
+  const ehDetalhe = LISTAS[aba]?.[i];
+  $('#conteudo').innerHTML = q ? resultados(q)
+    : ehDetalhe ? detalhe(aba, +i)
+    : aba === 'filmes' ? `<h2>Filmes</h2><p class="nota">Nenhum filme está liberado em canal oficial grátis: os botões abrem o serviço, que pode exigir assinatura, aluguel ou compra.</p><div class="grade">${CATALOGO.filmes.map(filme).join('')}</div>`
+    : aba === 'especiais' ? filtrados('e')
+    : aba === 'sync' ? telaSync()
+    : `<div id="continuar">${continuar()}</div>` + filtrados('s');
+  const atual = aba === 'sync' ? 'sync' : aba === 'filmes' ? 'filmes' : aba === 'especiais' || aba === 'e' ? 'especiais' : 'series';
+  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', !q && a.hash === '#' + atual));
+  window.scrollTo(0, 0);
+  if (!q && ehDetalhe && n !== undefined) $(`[data-ep="${+n}"]`)?.click();
+}
+
+// troca de tela com animação, onde o navegador souber fazer
+function trocar() {
+  if (document.startViewTransition) document.startViewTransition(mostrar); else mostrar();
+}
+
+$('#conteudo').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.sync) return botaoSync(b.dataset.sync);
+  if (b.dataset.filtro !== undefined) { filtro = b.dataset.filtro; mostrar(); return $(`[data-filtro="${filtro}"]`).focus(); }
+  if (b.dataset.visto) return marcar(b.dataset.visto);
+  if (b.dataset.ir) { $('#busca').value = ''; location.hash = b.dataset.ir; return; }
+  const [aba, i] = location.hash.slice(1).split('/');
+  const t = LISTAS[aba][i];
+  document.querySelectorAll('[data-ep]').forEach(x => x.removeAttribute('aria-current'));
+  if (b.dataset.lista) return tocar(`videoseries?list=${b.dataset.lista}&`, 'https://www.youtube.com/playlist?list=' + b.dataset.lista);
+  if (b.dataset.ep === undefined) return;
+  const n = +b.dataset.ep, id = t.videos[n][0];
+  b.setAttribute('aria-current', 'true');
+  // o YouTube só começa pelo episódio certo se ele também abrir a lista
+  const fila = t.videos.slice(n).map(v => v[0]).join(',');
+  const s = P.v[id], inicio = s && !terminou(s) ? Math.max(0, s[0] - 3) : 0;
+  tocar(`${id}?playlist=${fila}&${inicio ? `start=${inicio}&` : ''}`, 'https://www.youtube.com/watch?v=' + id);
+});
+$('#busca').addEventListener('input', mostrar);
+// ao trocar de tela o foco vai para o conteúdo, para o teclado e o leitor de tela não voltarem ao começo
+addEventListener('hashchange', () => { $('#busca').value = ''; trocar(); $('#conteudo').focus({ preventScroll: true }); });
+// "/" vai para a busca; Esc volta uma tela (o aviso de versão e a tela cheia tratam o Esc antes)
+addEventListener('keydown', ev => {
+  const digitando = ev.target.matches?.('input, textarea');
+  if (ev.key === '/' && !digitando) { ev.preventDefault(); $('#busca').focus(); }
+  else if (ev.key === 'Escape' && !digitando && !$('#aviso').open && !document.fullscreenElement) $('#conteudo .voltar')?.click();
+});
+const REPO = 'https://github.com/' + REPOSITORIO;
+const fora = (url, nome) => `<a href="${REPO}${url}" target="_blank" rel="noopener">${nome}</a>`;
+$('footer').innerHTML = `<p>App pessoal e <strong>não oficial</strong>, sem vínculo com a Nintendo, Creatures ou GAME FREAK, donas da marca Pokémon.</p>
+  <p>${fora('#fontes-oficiais', 'Fontes oficiais')} · ${fora('/blob/main/PRIVACY.md', 'Privacidade')} · ${fora('/issues/new/choose', 'Relatar no GitHub')}</p>
+  <button class="btn" id="relatar" type="button">Copiar relatório de problema</button>
+  <p>Onde assistir conferido em ${CATALOGO.disponibilidade}; lista de vídeos de ${CATALOGO.videos}. Catálogos mudam. Versão ${VERSAO}.</p>`;
+$('#relatar').addEventListener('click', async () => {
+  const b = $('#relatar');
+  try { await navigator.clipboard.writeText(relatorio()); }
+  catch {
+    // WebView antigo recusa a API nova: seleciona o texto e copia do jeito antigo
+    b.insertAdjacentHTML('afterend', `<textarea readonly rows="8" aria-label="Relatório de problema">${esc(relatorio())}</textarea>`);
+    const caixa = b.nextElementSibling;
+    caixa.select();
+    if (!document.execCommand('copy')) return b.remove(); // fica a caixa, para copiar à mão
+    caixa.remove();
+  }
+  b.textContent = 'Relatório copiado';
+});
+contaAberta.then(() => { if (location.hash === '#sync') mostrar(); });
+mostrar();
+sincronizar();
+procurarVersao();
+setInterval(procurarVersao, 5 * 60000); // com o app aberto, continua olhando
+</script>
+</body>
+</html>

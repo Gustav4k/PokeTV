@@ -1,0 +1,31 @@
+# Confere e monta o app a cada envio. Os arquivos publicados continuam saindo do PC do autor:
+# a chave que assina o APK não vai para o GitHub, então o APK daqui é só para prova, não atualiza o instalado.
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node --check main.js && node --check preload.js && node --check audio-pt.js && node --check publicar.js
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/PokeTV-Setup.exe }
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: chmod +x android/gradlew
+      - run: npm run apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android-teste, path: PokeTV.apk }

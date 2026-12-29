@@ -1,0 +1,30 @@
+{
+  "name": "poketv",
+  "version": "1.7.0",
+  "description": "Catálogo de Pokémon que toca os canais oficiais e mostra onde assistir o resto",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node teste.js",
+    "catalogo": "node gerar-catalogo.mjs",
+    "dist": "node teste.js && electron-builder --win nsis --publish never",
+    "apk": "node teste.js && node build-apk.js"
+  },
+  "build": {
+    "appId": "io.github.poketv",
+    "productName": "PokeTV",
+    "files": ["index.html", "catalogo.js", "main.js", "preload.js", "audio-pt.js", "icon.png", "package.json"],
+    "electronLanguages": ["pt-BR", "en-US"],
+    "compression": "maximum",
+    "win": { "icon": "icon.ico" },
+    "nsis": { "artifactName": "PokeTV-Setup.exe" }
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

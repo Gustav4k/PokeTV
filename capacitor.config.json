@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.poketv",
+  "appName": "PokeTV",
+  "webDir": "www",
+  "backgroundColor": "#10121a",
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}
