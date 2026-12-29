@@ -1,1 +1,1 @@
-- Windows: nova correção para o vídeo que parava com o som seguindo (a anterior não funcionou)
+- Ícone novo do app, no Windows e no Android

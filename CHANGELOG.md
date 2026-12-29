@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.7.3
+- Ícone novo do app, no Windows e no Android
+
 ## 1.7.2
 - Windows: nova correção do vídeo parado com o som seguindo (a da 1.7.1 não funcionou). O vídeo passa a ser decodificado pelo processador
 
