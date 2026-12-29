@@ -1,6 +1,6 @@
 {
   "name": "poketv",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Catálogo de Pokémon que toca os canais oficiais e mostra onde assistir o resto",
   "private": true,
   "main": "main.js",

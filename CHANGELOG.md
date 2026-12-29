@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.7.1
+- Windows: o vídeo não deve mais ficar parado, com o som seguindo, ao sair da janela e voltar
+
 ## 1.7.0
 - A chave da sincronização agora é guardada cifrada pelo cofre do Windows ou do Android
 - Quando o GitHub pede uma pausa, o app espera o tempo certo, não insiste e retoma sozinho

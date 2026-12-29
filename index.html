@@ -313,7 +313,7 @@ addEventListener('visibilitychange', () => { sincronizar(); procurarVersao(); })
 addEventListener('focus', () => { if (Date.now() - ultimaSync > 10000) sincronizar(); procurarVersao(); });
 
 // ---------- Atualização: cada versão nova é publicada no GitHub (Releases) ----------
-const VERSAO = '1.7.0', REPOSITORIO = 'Gustav4k/PokeTV';
+const VERSAO = '1.7.1', REPOSITORIO = 'Gustav4k/PokeTV';
 const maisNova = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
 let nova = null, olhouEm = 0, adiada = '';
 // Primeiro a cópia que o publicar.js deixa no repositório, sem limite de consultas. A API (60 por hora

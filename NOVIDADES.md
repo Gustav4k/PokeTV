@@ -1,7 +1,1 @@
-- A chave da sincronização agora é guardada cifrada pelo cofre do Windows ou do Android
-- Quando o GitHub pede uma pausa, o app espera o tempo certo, não insiste e retoma sozinho
-- A atualização só é instalada se o arquivo baixado conferir com o publicado (SHA-256)
-- Filtros nas Séries e Especiais: toca no app, em português, só fora do app
-- Teclado: / vai para a busca, Esc volta; no Windows, Ctrl + e Ctrl - mudam o tamanho
-- Botão "Copiar relatório de problema" no rodapé, sem a sua chave
-- Instalador do Windows menor
+- Windows: o vídeo não deve mais ficar parado, com o som seguindo, quando você sai da janela e volta
