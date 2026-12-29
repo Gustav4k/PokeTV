@@ -1,1 +1,1 @@
-- Windows: o vídeo não deve mais ficar parado, com o som seguindo, quando você sai da janela e volta
+- Windows: nova correção para o vídeo que parava com o som seguindo (a anterior não funcionou)

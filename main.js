@@ -4,10 +4,10 @@ const path = require('path');
 const REPO = 'Gustav4k/PokeTV';
 
 app.commandLine.appendSwitch('lang', 'pt-BR');
-// vídeo parado com o som seguindo ao voltar para a janela: o Chromium deixa de desenhar a janela coberta, e a
-// camada de vídeo separada do Windows (comum em placas AMD) às vezes não volta
-app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
-app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
+// vídeo parado com o som seguindo (visto numa AMD RX 7600): o vídeo não passa pela camada separada do Windows nem
+// pelo decodificador da placa. Na primeira o nome é com sublinhado mesmo: com hífen o Electron ignora.
+app.commandLine.appendSwitch('disable_direct_composition_video_overlays');
+app.commandLine.appendSwitch('disable-accelerated-video-decode');
 app.setAppUserModelId('io.github.poketv'); // o ícone fixado na barra de tarefas é o do app instalado
 // uma cópia só: a segunda não consegue abrir o armazenamento e apareceria sem o "parei aqui"
 if (!app.requestSingleInstanceLock()) app.exit();
@@ -36,7 +36,7 @@ const LER_PLUTO = `(() => { const v = document.querySelector('video');
 function abrirPluto(url, principal) {
   const w = new BrowserWindow({
     width: 1100, height: 700, title: 'Pluto TV', icon: path.join(__dirname, 'icon.png'), backgroundColor: '#000000',
-    autoHideMenuBar: true, webPreferences: { partition: 'persist:pluto', backgroundThrottling: false },
+    autoHideMenuBar: true, webPreferences: { partition: 'persist:pluto' },
   });
   w.webContents.session.setPermissionRequestHandler((_wc, perm, cb) => cb(perm === 'fullscreen'));
   w.webContents.setWindowOpenHandler(({ url }) => { fora(url); return { action: 'deny' }; });
@@ -98,7 +98,7 @@ app.whenReady().then(() => {
     icon: path.join(__dirname, 'icon.png'), backgroundColor: '#10121a', autoHideMenuBar: true,
     // sem a barra de título: só os botões da janela, na cor do app, sobre o topo da página (que arrasta a janela)
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#10121a', symbolColor: '#f2f3f8', height: 36 },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });
   // Ctrl com + - 0 muda o tamanho do texto (sem menu, o Electron não traz esses atalhos)
   win.webContents.on('before-input-event', (e, tecla) => {
@@ -110,8 +110,6 @@ app.whenReady().then(() => {
     e.preventDefault();
   });
   const pagina = js => win.webContents.executeJavaScript(js).catch(err => console.error(js, err.message));
-  // com a página sempre "visível", minimizar não avisa a página: envia o "parei aqui" por aqui
-  win.on('minimize', () => pagina('sincronizar()'));
   app.on('second-instance', () => { if (win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.focus(); });
   // antes de sair, envia o "parei aqui" para o GitHub (no máximo 3 s de espera) e grava o armazenamento no disco
   const guardar = async () => {
