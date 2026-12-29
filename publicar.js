@@ -19,8 +19,12 @@ let sha;
 try { sha = rodar('api', caminho, '-q', '.sha').trim(); } catch { /* primeira vez: ainda não existe */ }
 const mensagem = ['latest.json ' + tag, process.env.ASSINATURA].filter(Boolean).join('\n\n');
 // o commit sai com o e-mail privado do GitHub, para o e-mail da conta não ficar público
-const eu = JSON.parse(rodar('api', 'user')), email = `${eu.id}+${eu.login}@users.noreply.github.com`;
-const quem = ['author', 'committer'].flatMap(p => ['-f', `${p}[name]=${eu.login}`, '-f', `${p}[email]=${email}`]);
+// (no GitHub Actions o commit já sai como o robô do GitHub)
+let quem = [];
+if (!process.env.GITHUB_ACTIONS) {
+  const eu = JSON.parse(rodar('api', 'user')), email = `${eu.id}+${eu.login}@users.noreply.github.com`;
+  quem = ['author', 'committer'].flatMap(p => ['-f', `${p}[name]=${eu.login}`, '-f', `${p}[email]=${email}`]);
+}
 rodar('api', '-X', 'PUT', caminho, ...quem, '-f', 'message=' + mensagem,
   '-f', 'content=' + Buffer.from(JSON.stringify({ tag_name: tag, body: notas, sha256 })).toString('base64'), ...(sha ? ['-f', 'sha=' + sha] : []));
 console.log('latest.json atualizado para ' + tag);

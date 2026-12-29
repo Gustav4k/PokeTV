@@ -1,0 +1,83 @@
+# Publica uma versão a partir de uma tag: monta os dois apps aqui no GitHub, atesta de qual código
+# saíram e publica a release e o latest.json.
+#   git tag v1.7.1 && git push origin v1.7.1
+# Precisa do segredo CHAVE_APK_B64 (a chave que assina o APK, em base64). Veja LEIAME.md.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    outputs:
+      publicar: ${{ steps.ver.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEM_CHAVE: ${{ secrets.CHAVE_APK_B64 != '' }}
+        run: |
+          # versão já publicada pelo PC (node publicar.js): não há o que fazer
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "publicar=nao" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME" ] || { echo "::error::a tag não é a versão do package.json"; exit 1; }
+          [ "$TEM_CHAVE" = true ] || { echo "::error::falta o segredo CHAVE_APK_B64"; exit 1; }
+          echo "publicar=sim" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: conferir
+    if: needs.conferir.outputs.publicar == 'sim'
+    runs-on: windows-latest
+    permissions: { contents: read, id-token: write, attestations: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/attest-build-provenance@v4
+        with: { subject-path: dist/PokeTV-Setup.exe }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/PokeTV-Setup.exe }
+
+  android:
+    needs: conferir
+    if: needs.conferir.outputs.publicar == 'sim'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write, attestations: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - env:
+          CHAVE: ${{ secrets.CHAVE_APK_B64 }}
+        run: mkdir -p ~/.android && printf '%s' "$CHAVE" | base64 -d > ~/.android/debug.keystore
+      - run: npm ci
+      - run: chmod +x android/gradlew
+      - run: npm run apk
+      # com outra assinatura o celular recusaria a atualização: melhor não publicar nada
+      - run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs PokeTV.apk \
+            | grep -q 94cb9b50c933875427842ef65328bd415352021292dfd807dd92dbf8a5960d0c
+      - uses: actions/attest-build-provenance@v4
+        with: { subject-path: PokeTV.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: PokeTV.apk }
+
+  publicar:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: android, path: . }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node publicar.js

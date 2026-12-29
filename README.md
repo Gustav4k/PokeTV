@@ -80,4 +80,4 @@ Uma única página (`index.html`) com o catálogo em um arquivo gerado, dentro d
 
 Abra uma [issue](https://github.com/Gustav4k/PokeTV/issues/new/choose). No rodapé do app, "Copiar relatório de problema" junta a versão, o aparelho e os últimos erros (sem a sua chave) para colar lá. Nada é enviado sozinho.
 
-Falha de segurança: veja [SECURITY.md](SECURITY.md). O histórico de versões está em [CHANGELOG.md](CHANGELOG.md).
+Falha de segurança, e o que o app roda dentro do player: veja [SECURITY.md](SECURITY.md). O código é público para conferência, com [todos os direitos reservados](LICENSE). O histórico de versões está em [CHANGELOG.md](CHANGELOG.md).

@@ -3,6 +3,8 @@
 // Insiste até o português "pegar" (o player pode desfazer a troca enquanto carrega) e depois não mexe mais,
 // para a pessoa poder escolher outro idioma na engrenagem.
 (() => {
+  // só no player incorporado que o app abre; em qualquer outra página do YouTube não faz nada
+  if (!location.pathname.startsWith('/embed/')) return;
   // só informa posição com o vídeo tocando: um player parado num ponto antigo não passa por cima do outro aparelho
   let enviado = 0;
   document.addEventListener('timeupdate', () => {

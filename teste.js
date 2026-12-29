@@ -19,6 +19,42 @@ for (const [id, titulo] of videos) assert(/^[\w-]{11}$/.test(id) && titulo, 'ví
 assert.strictEqual(new Set(videos.map(v => v[0])).size, videos.length, 'vídeo repetido');
 console.log(`ok: ${C.series.length} temporadas, ${C.filmes.length} filmes, ${C.especiais.length} especiais, ${videos.length} vídeos no app`);
 
+const fonte = f => require('fs').readFileSync(__dirname + '/' + f, 'utf8');
+
+// o script que roda no player do YouTube faz só o que o SECURITY.md promete
+{
+  const codigo = fonte('audio-pt.js');
+  assert(!/fetch|XMLHttpRequest|cookie|Storage|sendBeacon|WebSocket|indexedDB|\.click\(/.test(codigo), 'o script do player passou a fazer mais do que o documentado');
+  const rodar = pathname => {
+    const ouvintes = {}, enviado = [], trocas = [];
+    const faixa = id => ({ getLanguageInfo: () => ({ id }) });
+    const player = { estado: 1, anuncio: false, audio: faixa('en-US.4'), getVideoData: () => ({ video_id: 'abc' }), getPlayerState: () => player.estado,
+      classList: { contains: () => player.anuncio }, getCurrentTime: () => 65.9, getDuration: () => 1300,
+      getAudioTrack: () => player.audio, getAvailableAudioTracks: () => [faixa('en-US.4'), faixa('pt-BR.3')],
+      setAudioTrack: t => { trocas.push(t.getLanguageInfo().id); player.audio = t; } };
+    require('vm').runInNewContext(codigo, { location: { pathname }, parent: { postMessage: m => enviado.push(m.poketv) }, Date,
+      document: { getElementById: () => player, addEventListener: (tipo, f) => (ouvintes[tipo] ||= []).push(f) } });
+    const tocar = (segundo = 10) => ouvintes.timeupdate?.forEach(f => f({ target: { currentTime: segundo } }));
+    return { ouvintes, enviado, trocas, player, tocar };
+  };
+  assert.strictEqual(Object.keys(rodar('/watch').ouvintes).length, 0, 'fora do player incorporado não deve fazer nada');
+  const p = rodar('/embed/abc');
+  p.player.anuncio = true; p.tocar(1);
+  assert.strictEqual(p.enviado.length, 0, 'informou posição durante anúncio');
+  p.player.anuncio = false; p.player.estado = 2;
+  p.tocar(1);
+  assert.strictEqual(p.enviado.length, 0, 'informou posição com o vídeo parado');
+  p.player.estado = 1; p.tocar(10);
+  assert.strictEqual(JSON.stringify(p.enviado), '[["abc",65,1300]]');
+  assert.strictEqual(p.trocas.join(), 'pt-BR.3');
+  p.player.audio = { getLanguageInfo: () => ({ id: 'en-US.4' }) }; // a pessoa troca na engrenagem
+  p.tocar(20);
+  assert.strictEqual(p.trocas.length, 1, 'não deveria forçar o português de novo');
+  p.ouvintes.pause.forEach(f => f({}));
+  assert.strictEqual(p.enviado.at(-1), 'pausa');
+  console.log('ok: script do player');
+}
+
 // sincronização: "aparelhos" rodando o script da página contra um GitHub de mentira
 (async () => {
   const script = require('fs').readFileSync(__dirname + '/index.html', 'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
@@ -166,21 +202,6 @@ console.log(`ok: ${C.series.length} temporadas, ${C.filmes.length} filmes, ${C.e
   tv.marcar(eps[2]);
   assert.strictEqual(qual(tv), 2, 'desmarcar o último tocado deve voltar a ele');
 
-  // o script do player: parado não informa posição (senão apagaria a do outro aparelho)
-  const ouvintes = {}, enviados = [];
-  let estado = 2;
-  const player = { getVideoData: () => ({ video_id: 'v' }), getPlayerState: () => estado, getCurrentTime: () => 9, getDuration: () => 99, classList: { contains: () => false } };
-  require('vm').runInNewContext(require('fs').readFileSync(__dirname + '/audio-pt.js', 'utf8'), {
-    document: { addEventListener: (tipo, f) => (ouvintes[tipo] ||= []).push(f), getElementById: () => player },
-    parent: { postMessage: m => enviados.push(m.poketv) }, Date,
-  });
-  const dispara = tipo => ouvintes[tipo].forEach(f => f({ type: tipo, target: { currentTime: 9 } }));
-  dispara('timeupdate');
-  assert.strictEqual(enviados.length, 0, 'vídeo parado informou posição');
-  dispara('pause');
-  estado = 1;
-  dispara('timeupdate');
-  assert.strictEqual(JSON.stringify(enviados), '["pausa",["v",9,99]]');
   console.log('ok: sincronização entre dois aparelhos');
 })().catch(e => { console.error(e); process.exitCode = 1; });
 
